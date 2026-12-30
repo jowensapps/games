@@ -1,6 +1,6 @@
 # Games by J O Apps
 
-Free, ad-free games that run in any modern browser.
+Free, ad-free games that run in any modern browser. Installable from Chrome and Safari as a standalone app.
 
 | Game | What it is |
 |---|---|
