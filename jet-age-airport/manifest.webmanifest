@@ -1,0 +1,40 @@
+{
+  "id": "./",
+  "name": "Jet age airport",
+  "short_name": "Jet Age",
+  "description": "An idle airport tycoon game by J O Apps.",
+  "start_url": "jet-age-airport.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#083c45",
+  "theme_color": "#083c45",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
