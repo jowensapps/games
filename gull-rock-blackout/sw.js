@@ -1,6 +1,6 @@
 // Offline support. The page itself is fetched fresh when online, so updates arrive on the next open.
-const PREFIX='games-gull-rock-',CACHE=PREFIX+'04b7655e';
-const FILES=['gull-rock-blackout.html','img/belltower.webp','img/boathouse.webp','img/bram.webp','img/cutter.webp','img/greenhouse.webp','img/gus.webp','img/ines.webp','img/key.webp','img/kitchen.webp','img/ladder.webp','img/lighthouse.webp','img/mina.webp','img/note.webp','img/odette.webp','img/percy.webp','img/saltcellar.webp','img/shipwreck.webp','img/tidelab.webp','img/tonic.webp','img/wick.webp','img/winch.webp','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
+const PREFIX='games-gull-rock-',CACHE=PREFIX+'360b346f';
+const FILES=['gull-rock-blackout.html','img/belltower.webp','img/boathouse.webp','img/bram.webp','img/cutter.webp','img/greenhouse.webp','img/gus.webp','img/ines.webp','img/key.webp','img/kitchen.webp','img/ladder.webp','img/lighthouse.webp','img/mina.webp','img/note.webp','img/odette.webp','img/percy.webp','img/saltcellar.webp','img/shipwreck.webp','img/tidelab.webp','img/tonic.webp','img/wick.webp','img/winch.webp','manifest.webmanifest','app-icon-180.png','app-icon-192.png','app-icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith(PREFIX)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
