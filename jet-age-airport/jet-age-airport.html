@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="An idle airport tycoon game. Open gates, bring in bigger planes, hire crew and grow a 1960s jet-age airport.">
+<meta name="theme-color" content="#083c45">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Jet Age">
+<title>Jet age airport</title>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&family=Righteous&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0}html{background:#083c45;padding-top:env(safe-area-inset-top,0px)}[hidden]{display:none!important}
+:root{color-scheme:dark;--deep:#083c45;--mid:#0e5560;--up:#17707a;--ink:#fff6e0;--soft:#b9dcd8;--sun:#ffc145;--tang:#ff7a48;--dark:#0a2a33}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{background:var(--deep);color:var(--ink);font:16px/1.4 Jost,Futura,"Century Gothic",sans-serif;overflow:hidden;display:grid;grid-template:auto minmax(0,46%) minmax(0,1fr)/minmax(0,1fr)}
+h1,h2,h3,p{margin:0}h1,h2,h3,.big,.tabs button{font-family:Righteous,Jost,sans-serif;font-weight:400}
+header{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 20px;align-items:center;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.big{font-size:30px;line-height:1.05;color:var(--sun);font-variant-numeric:tabular-nums}
+header small{font-size:14px;color:var(--soft)}
+#lv{text-align:right}#lv b{font:400 18px Righteous,Jost,sans-serif}
+.bar{height:8px;border-radius:8px;background:var(--dark);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--tang);border-radius:8px}
+#stage{position:relative;overflow:hidden;background:#5fc1bd}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;cursor:pointer}
+#toasts{position:absolute;top:10px;left:10px;right:10px;display:grid;gap:6px;justify-items:center;pointer-events:none}
+#toasts div{background:var(--dark);padding:8px 16px;border-radius:20px;font-weight:600;font-size:15px}
+#boost{position:absolute;right:10px;bottom:10px;background:var(--sun);color:var(--dark);padding:4px 12px;border-radius:16px;font-weight:700}
+#side{display:flex;flex-direction:column}
+.tabs{display:flex;background:var(--dark);padding-inline:max(6px,env(safe-area-inset-left,0px))}
+.tabs button{flex:1;background:none;border:0;color:var(--soft);min-height:46px;padding:0 2px;font-size:15px;border-radius:0}
+.tabs button[aria-selected=true]{background:var(--deep);color:var(--sun)}
+.tabs .dot::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--tang);margin-left:4px;vertical-align:middle}
+#panel{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;background:var(--mid);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.row h3{font-size:17px}.row p{font-size:14.5px;color:var(--soft);line-height:1.3}
+.row .bar{grid-column:1/-1;margin-top:4px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+button{font:600 15px Jost,sans-serif;cursor:pointer;border:0;border-radius:22px;min-height:44px;padding:4px 16px;background:var(--sun);color:var(--dark);line-height:1.15}
+button.alt{background:var(--up);color:var(--ink)}button.go{background:var(--tang);color:#2a0d02}
+button:disabled{background:#0b4852;color:#8fb9b8;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible,canvas:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+.note{font-size:15px;color:var(--soft);margin-bottom:12px}
+input,textarea{width:100%;font:16px Jost,sans-serif;background:var(--dark);color:var(--ink);border:2px solid var(--up);border-radius:10px;padding:9px 12px}
+textarea{height:70px;font-size:16px;resize:vertical}label{font-weight:600}
+.gate .acts{grid-column:1/-1;justify-content:stretch}.gate .acts button{flex:1}
+.set{background:var(--mid);border-radius:14px;padding:14px;margin-bottom:8px;display:grid;gap:8px}.set .acts{justify-content:flex-start}
+#modal{position:fixed;inset:0;background:#04222ad9;display:grid;place-items:center;padding:20px;z-index:5}
+#modal>div{background:var(--mid);border-radius:22px;padding:26px;max-width:420px;width:100%;text-align:center;display:grid;gap:12px;justify-items:center}
+#modal h2{font-size:32px;line-height:1.05;color:var(--sun)}
+@media(min-width:960px){body{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 400px}header{grid-column:1/-1;grid-template-columns:auto minmax(0,420px);justify-content:space-between}.big{font-size:38px}}
+@media(max-height:520px) and (min-width:640px){body{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 300px}header{grid-column:1/-1}}
+.by{color:var(--soft);text-align:center;margin-top:14px}.by a{color:var(--sun);display:inline-block;padding:10px}
+</style>
+</head>
+<body>
+<header>
+ <div><div class="big" id="cash">$0</div><small id="rate"></small></div>
+ <div id="lv"><b id="lvn"></b><div class="bar"><i id="xpb"></i></div><small id="xpt"></small></div>
+</header>
+<div id="stage"><canvas id="c" role="img" aria-label="Your airport. Tap parked planes to board them faster."></canvas><div id="toasts" role="status"></div><div id="boost" hidden></div></div>
+<main id="side"><div class="tabs" role="tablist" id="tabs"></div><div id="panel"></div></main>
+<div id="modal" hidden role="dialog" aria-modal="true"><div><h2 id="mh"></h2><p id="mp"></p><button class="go" id="mb"></button></div></div>
+<script>
+{
+const $=id=>document.getElementById(id), KEY='jet-age-airport-v1';
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* ---------- game data ---------- */
+const PL=[ // name, fare per flight, turnaround s, passengers, xp, level needed, upgrade cost, length, height
+ {n:'Puddle hopper',f:14,t:5,p:4,x:1,l:1,c:0,L:64,H:14},
+ {n:'Twin prop',f:62,t:7,p:28,x:3,l:3,c:320,L:90,H:16},
+ {n:'Sky dart jet',f:330,t:9,p:62,x:7,l:6,c:3600,L:108,H:15},
+ {n:'Four-engine liner',f:1900,t:12,p:140,x:16,l:9,c:42e3,L:126,H:17},
+ {n:'Jumbo',f:11500,t:15,p:380,x:36,l:13,c:52e4,L:140,H:23},
+ {n:'Supersonic',f:64e3,t:17,p:110,x:80,l:17,c:68e5,L:150,H:12}];
+const GC=[0,90,700,5200,42e3,36e4,31e5,26e6], GL=[1,1,2,4,6,8,11,14];
+const LIV=['#ff6a3d','#0f7f88','#e2a400','#c2385a','#3659b8','#e8590c','#0a8f6a','#7b3fa0'];
+const CREW={
+ ground:{n:'Ground crew',d:'Board and fuel 12% faster each',b:50,g:1.5,m:25,l:1},
+ mech:{n:'Mechanics',d:'Repair the most worn gate on their own',b:110,g:1.62,m:20,l:2},
+ host:{n:'Flight hosts',d:'Fares up 10% each',b:180,g:1.55,m:40,l:3},
+ ctrl:{n:'Tower controllers',d:'Runway handles 15% more traffic each',b:400,g:1.7,m:20,l:4},
+ night:{n:'Night managers',d:'One more hour of away earnings, at a better rate',b:900,g:2.6,m:10,l:5}};
+const TERM={
+ hall:{n:'Ticket hall',d:'Fares up 15% per level',b:70,g:1.62,m:40,l:1},
+ diner:{n:'Skyline diner',d:'Each tap boards passengers faster',b:150,g:1.9,m:12,l:2},
+ rest:{n:'Crew lounge',d:'Morale drops 15% slower per level',b:350,g:1.9,m:12,l:3},
+ hangar:{n:'Hangar',d:'Planes wear 12% slower per level',b:600,g:1.9,m:12,l:4},
+ sign:{n:'Neon sign',d:'10% more experience per level',b:1500,g:2.1,m:15,l:5},
+ deck:{n:'Observation deck',d:'Blimps visit sooner and pay more',b:4000,g:2.2,m:10,l:7},
+ strip:{n:'Second runway',d:'Doubles your runway traffic',b:25e4,g:1,m:1,l:10}};
+const CITY=[
+ {n:'Palm Harbor',s:['#3fb0b5','#ffd9a0'],sun:'#ff7a48',h:['#8ccbb9','#3f9a94'],k:'sea'},
+ {n:'Copper Mesa',s:['#f08a4b','#ffe0a3'],sun:'#fff0c4',h:['#d9653f','#a5432f'],k:'mesa'},
+ {n:'Alpine Junction',s:['#4a7fc1','#f7d3c4'],sun:'#ffc145',h:['#9db7d9','#4f6fa6'],k:'peak'},
+ {n:'Neon Bay',s:['#3b2a6b','#ff8a6b'],sun:'#ffd35c',h:['#8a4a86','#4b2c68'],k:'city'}];
+const GOALS=[
+ ['Welcome 5 flights','flights',5,60],['Open a second gate','gates',2,60],['Hire 2 crew members','crew',2,90],
+ ['Tap to rush boarding 25 times','taps',25,120],['Reach level 3','level',3,250],['Welcome 40 flights','flights',40,300],
+ ['Bring in a twin prop','cls',1,400],['Service a plane 3 times','serv',3,400],['Open 3 gates','gates',3,700],
+ ['Hire 8 crew members','crew',8,900],['Give the crew a coffee break','breaks',1,900],['Catch a blimp','blimps',1,1500],
+ ['Reach level 6','level',6,3e3],['Bring in a Sky dart jet','cls',2,4e3],['Carry 5,000 passengers','pax',5e3,6e3],
+ ['Open 5 gates','gates',5,15e3],['Build 15 terminal levels','term',15,2e4],['Welcome 500 flights','flights',500,3e4],
+ ['Reach level 9','level',9,5e4],['Bring in a four-engine liner','cls',3,6e4],['Hire 30 crew members','crew',30,1e5],
+ ['Build the second runway','strip',1,2e5],['Catch 10 blimps','blimps',10,3e5],['Carry 100,000 passengers','pax',1e5,4e5],
+ ['Bring in a Jumbo','cls',4,8e5],['Open all 8 gates','gates',8,5e6],['Welcome 3,000 flights','flights',3e3,5e6],
+ ['Hire 60 crew members','crew',60,8e6],['Bring in a Supersonic','cls',5,1e7],['Reach level 20','level',20,3e7],['Move to a new city','moves',1,5e3]];
+/* ---------- state ---------- */
+const mk=c=>({c,cond:100,ph:'wait',t:0,d:1,rw:0});
+const fresh=()=>({cash:30,xp:0,level:1,gates:[mk(0)],crew:{ground:0,mech:0,host:0,ctrl:0,night:0},term:{hall:0,diner:0,rest:0,hangar:0,sign:0,deck:0,strip:0},
+ morale:100,stat:{flights:0,pax:0,taps:0,serv:0,breaks:0,blimps:0,moves:0,cls:0,earned:0},done:[],stars:0,city:0,name:'Palm Harbor',mute:false,boost:0,at:Date.now()});
+let S=fresh(), rw=[0,0], tab='gates', blimp=null, blimpT=45, fx=[], clock=0, dirty=true, goalPage=0;
+const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
+const money=n=>{if(n<1000)return'$'+Math.floor(n);const u=['K','M','B','T','Qa','Qi'];let i=-1;while(n>=999.5&&i<5){n/=1000;i++}return'$'+(n<10?n.toFixed(2):n<100?n.toFixed(1):Math.round(n))+u[i]};
+const num=n=>n<1e6?Math.floor(n).toLocaleString('en-US'):money(n).slice(1);
+const need=l=>Math.round(7*Math.pow(1.7,l-1));
+const mor=()=>.5+S.morale/200;
+const fare=c=>PL[c].f*(1+.1*S.crew.host*mor())*(1+.15*S.term.hall)*(1+.3*S.stars)*(S.boost>0?2:1);
+const turn=g=>PL[g.c].t/(1+.12*S.crew.ground*mor())*(g.cond<50?1.25:1);
+const slot=()=>2.6/(1+.15*S.crew.ctrl*mor());
+const FLY=3.4,TAXI=1.5;
+function rate(){let f=0,m=0;for(const g of S.gates){const r=1/(turn(g)+FLY*2+TAXI);f+=r;m+=r*fare(g.c)}
+ const cap=(1+S.term.strip)/slot();return{m:m*Math.min(1,cap/(2*f)),load:Math.min(1,2*f/cap)}}
+const cost=(o,k,own)=>Math.round(o[k].b*Math.pow(o[k].g,own[k]));
+const svcCost=g=>Math.max(5,Math.round(fare(g.c)/(S.boost>0?2:1)*2.5*(100-g.cond)/100));
+const breakCost=()=>Math.max(20,Math.round(rate().m/(S.boost>0?2:1)*20));
+const metric=k=>k==='gates'?S.gates.length:k==='crew'?sum(S.crew):k==='term'?sum(S.term):k==='level'?S.level:k==='strip'?S.term.strip:S.stat[k];
+function activeGoals(){const a=[];GOALS.forEach((g,i)=>{if(a.length<3&&!S.done.includes(i))a.push([g,i])});
+ for(let i=GOALS.length;a.length<3;i++)if(!S.done.includes(i)){const n=5000*Math.pow(2,i-GOALS.length);a.push([['Welcome '+num(n)+' flights','flights',n,0],i])}return a}
+const reward=g=>Math.max(g[3],rate().m*40);
+/* ---------- simulation ---------- */
+function earn(n){S.cash+=n;S.stat.earned+=n}
+function gainXp(n){S.xp+=n*(1+.1*S.term.sign);while(S.xp>=need(S.level)){S.xp-=need(S.level);S.level++;const u=[];
+  PL.forEach(p=>p.l===S.level&&u.push(p.n));GL.forEach((l,i)=>l===S.level&&i>1&&u.push('Gate '+(i+1)));
+  for(const o of[CREW,TERM])for(const k in o)if(o[k].l===S.level)u.push(o[k].n);if(S.level===12)u.push('Moving to a new city');
+  const b=rate().m*20+S.level*15;earn(b);toast('Level '+S.level+'! '+money(b)+' bonus'+(u.length?'. Unlocked: '+u.join(', '):''));ding(3);dirty=true}}
+function set(g,ph,t){g.ph=ph;g.t=g.d=t}
+function runway(g,ph){let r=0;if(S.term.strip&&rw[1]<rw[0])r=1;if(rw[r]>0)return;rw[r]=slot();g.rw=r;set(g,ph,FLY)}
+function step(dt){
+ clock+=dt;rw[0]=Math.max(0,rw[0]-dt);rw[1]=Math.max(0,rw[1]-dt);
+ if(S.boost>0)S.boost=Math.max(0,S.boost-dt);
+ // departures go first so gates never jam
+ const order=[...S.gates].sort((a,b)=>(b.ph==='queue')-(a.ph==='queue')||(b.w||0)-(a.w||0));
+ for(const g of order){
+  if(g.ph==='wait'||g.ph==='queue'){g.w=(g.w||0)+dt;runway(g,g.ph==='wait'?'land':'off');if(g.ph==='land'||g.ph==='off')g.w=0;continue}
+  if(g.ph==='broken'){g.cond+=dt;if(g.cond>=60){set(g,'queue',0);dirty=true}continue}
+  g.t-=dt;if(g.t>0)continue;
+  if(g.ph==='land')set(g,'in',TAXI);
+  else if(g.ph==='in')set(g,'gate',turn(g));
+  else if(g.ph==='off')set(g,'wait',0);
+  else if(g.ph==='gate'){const p=PL[g.c],v=fare(g.c);earn(v);S.stat.flights++;S.stat.pax+=p.p;gainXp(p.x);
+   float(S.gates.indexOf(g),'+'+money(v));
+   g.cond=Math.max(0,g.cond-(2.6+g.c*.4)*Math.pow(.88,S.term.hangar));
+   S.morale=Math.max(20,S.morale-.35*Math.pow(.85,S.term.rest)/(1+sum(S.crew)*.03));
+   if(g.cond<=20){set(g,'broken',1);toast('Gate '+(S.gates.indexOf(g)+1)+' is grounded. Tap the plane to service it.');dirty=true}else set(g,'queue',0)}
+ }
+ if(S.crew.mech){let w=S.gates[0];for(const g of S.gates)if(g.cond<w.cond)w=g;w.cond=Math.min(100,w.cond+.45*S.crew.mech*mor()*dt)}
+ S.morale=Math.min(100,S.morale+.04*dt);
+ if(blimp){blimp.x+=dt*46;if(blimp.x>blimp.end)blimp=null}
+ else if((blimpT-=dt)<=0){blimpT=(70+Math.random()*50)*Math.pow(.92,S.term.deck);blimp={x:-120,y:0,end:V.W+130}}
+}
+function away(sec,quiet){const cap=(2+S.crew.night)*3600,s=Math.min(sec,cap),b=S.boost;S.boost=0;const v=rate().m*s*Math.min(.9,.4+.05*S.crew.night);S.boost=Math.max(0,b-sec);
+ earn(v);S.morale=Math.min(100,S.morale+s/60);for(const g of S.gates)g.cond=Math.min(100,g.cond+s/40);
+ if(!quiet&&sec>90)modal('Welcome back',`Your airport ran for ${dur(sec)} without you and earned ${money(v)}.`+(sec>cap?` Away earnings stop after ${cap/3600} hours. Hire night managers for more.`:''),'Collect')}
+const dur=s=>s<3600?Math.max(1,Math.round(s/60))+' minutes':Math.floor(s/3600)+'h '+Math.round(s%3600/60)+'m';
+/* ---------- actions ---------- */
+function pay(c){if(S.cash<c)return false;S.cash-=c;dirty=true;ding(1);return true}
+const ACT={
+ gate(){const n=S.gates.length;if(n<8&&S.level>=GL[n]&&pay(GC[n])){S.gates.push(mk(0));bg=null}},
+ plane(i){const g=S.gates[i],p=PL[g.c+1];if(p&&S.level>=p.l&&pay(p.c)){g.c++;g.cond=100;if(g.ph==='broken')set(g,'queue',0);S.stat.cls=Math.max(S.stat.cls,g.c)}},
+ svc(i){const g=S.gates[i];if(g.cond<97&&pay(svcCost(g))){g.cond=100;S.stat.serv++;if(g.ph==='broken')set(g,'queue',0);float(+i,'Serviced')}},
+ crew(k){const o=CREW[k];if(S.level>=o.l&&S.crew[k]<o.m&&pay(cost(CREW,k,S.crew)))S.crew[k]++},
+ term(k){const o=TERM[k];if(S.level>=o.l&&S.term[k]<o.m&&pay(cost(TERM,k,S.term))){S.term[k]++;bg=null}},
+ coffee(){if(S.morale<95&&pay(breakCost())){S.morale=100;S.stat.breaks++;toast('Coffee break! Crew morale is back to 100%.')}},
+ goal(i){const a=activeGoals().find(a=>a[1]==i);if(a&&metric(a[0][1])>=a[0][2]){const r=reward(a[0]);S.done.push(+i);earn(r);gainXp(need(S.level)*.08);toast('Goal complete: '+money(r));ding(3);dirty=true}},
+ mute(){S.mute=!S.mute;dirty=true},
+ copy(){const t=$('code');t.value=btoa(unescape(encodeURIComponent(JSON.stringify(S))));t.select();const ok=()=>toast('Save code copied');try{navigator.clipboard.writeText(t.value).then(ok,()=>toast('Select the code and copy it'))}catch{toast('Select the code and copy it')}},
+ load(){try{const d=JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))));if(!Array.isArray(d.gates)||!d.gates.length)throw 0;adopt(d);save();toast('Airport loaded')}catch{toast('That save code did not work')}},
+ move(k){if(S.level<12)return;if(sure!=='move'){sure='move';dirty=true;return}const o=S,n=fresh();n.stars=o.stars+starGain();n.stat=o.stat;n.stat.moves++;n.done=o.done;n.mute=o.mute;n.city=(o.city+1)%CITY.length;n.name=CITY[n.city].n;S=n;sure='';rw=[0,0];bg=null;dirty=true;tab='gates';save();modal('Hello, '+n.name,`You now hold ${n.stars} gold ${n.stars===1?'wing':'wings'}. Every fare pays ${n.stars*30}% extra for good.`,'Open for business')},
+ reset(){if(sure!=='reset'){sure='reset';dirty=true;return}S=fresh();sure='';rw=[0,0];bg=null;dirty=true;tab='gates';save()},
+ install(){if(ask){ask.prompt();ask.userChoice.finally(()=>{ask=null;dirty=true})}else if(ios)modal('Install on iPhone or iPad','In Safari, tap Share. It may be inside the … menu. Scroll down and tap Add to Home Screen, leave Open as Web App on, then tap Add. The game opens full screen and works offline.','Got it')},
+ no(){sure='';dirty=true}};
+let sure='';
+// Installing: Chrome and Edge offer a prompt; Safari needs the Share menu, so show the steps
+let ask=null;const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;dirty=true});
+addEventListener('appinstalled',()=>{ask=null;dirty=true});
+const starGain=()=>1+Math.floor((S.level-12)/2);
+function tapPlane(i){const g=S.gates[i];if(!g)return;if(g.ph==='broken'){const c=svcCost(g);if(S.cash>=c)ACT.svc(i);else toast('Servicing costs '+money(c));return}
+ if(g.ph==='gate'){g.t-=.5+.2*S.term.diner;S.stat.taps++;fx.push({i,s:'spark',t:0});ding(0)}}
+/* ---------- panel ---------- */
+const btn=(a,k,label,c,cls='',off)=>`<button id="b-${a}-${k}" data-a="${a}" data-k="${k}" class="${cls}" ${c!=null?`data-c="${c}"`:''} ${off?'data-off disabled':''}>${label}</button>`;
+const esc=s=>String(s).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt()+';');
+const TABS={gates:'Gates',crew:'Crew',term:'Terminal',goals:'Goals',office:'Office'};
+function shop(o,own,a){return Object.keys(o).map(k=>{const x=o[k],n=own[k],c=cost(o,k,own),lock=S.level<x.l,max=n>=x.m;
+ return`<div class="row"><div><h3>${x.n}${n&&x.m>1?` × ${n}`:''}</h3><p>${x.d}</p></div>${lock?btn(a,k,'Level '+x.l,null,'',1):max?btn(a,k,x.m===1?'Built':'Full',null,'',1):btn(a,k,money(c),c)}</div>`}).join('')}
+const VIEW={
+ gates(){const n=S.gates.length;return S.gates.map((g,i)=>{const p=PL[g.c+1];return`<div class="row gate"><div><h3>Gate ${i+1}: ${PL[g.c].n}</h3><p id="gi${i}"></p></div><div class="acts">${btn('svc',i,'Service',0,'alt')}${p?S.level<p.l?btn('plane',i,'Level '+p.l,null,'',1):btn('plane',i,p.n+'<br>'+money(p.c),p.c):''}</div><div class="bar"><i id="gb${i}"></i></div></div>`}).join('')
+  +(n<8?`<div class="row"><div><h3>Open gate ${n+1}</h3><p>Starts with a Puddle hopper</p></div>${S.level<GL[n]?btn('gate',0,'Level '+GL[n],null,'',1):btn('gate',0,money(GC[n]),GC[n],'go')}</div>`:'')},
+ crew(){return`<div class="row"><div><h3>Crew morale <span id="mo"></span></h3><p>Tired crews lose up to 40% of their bonuses</p></div>${btn('coffee',0,'Coffee break',0,'go')}<div class="bar"><i id="mb2"></i></div></div>`+shop(CREW,S.crew,'crew')},
+ term(){return`<p class="note" id="load"></p>`+shop(TERM,S.term,'term')},
+ goals(){return activeGoals().map(([g,i])=>`<div class="row"><div><h3>${g[0]}</h3><p id="gp${i}"></p></div>${btn('goal',i,'Collect',null,'go')}<div class="bar"><i id="gq${i}"></i></div></div>`).join('')+`<p class="note">${S.done.length} goals finished. ${num(S.stat.flights)} flights and ${num(S.stat.pax)} passengers so far.</p>`},
+ office(){return`<div class="set"><label for="nm">Airport name</label><input id="nm" maxlength="22" value="${esc(S.name)}"></div>
+ <div class="set"><h3>Move to ${CITY[(S.city+1)%4].n}</h3><p class="note" style="margin:0">Start over in a new city and earn gold wings. Each wing adds 30% to every fare for good. You hold ${S.stars}.${S.level<12?' Opens at level 12.':` Moving now earns ${starGain()}.`}</p><div class="acts">${S.level<12?btn('move',0,'Level 12',null,'',1):btn('move',0,sure==='move'?'Yes, move and start over':'Move city',null,'go')}${sure==='move'?btn('no',0,'Stay here',null,'alt'):''}</div></div>
+ <div class="set"><label for="code">Save code</label><p class="note" style="margin:0">Your game saves in this browser. Use a code to back it up or play on another device.</p><textarea id="code" spellcheck="false" placeholder="Paste a save code here"></textarea><div class="acts">${btn('copy',0,'Copy my code')}${btn('load',0,'Load code',null,'alt')}</div></div>
+ <div class="set"><div class="acts">${btn('mute',0,S.mute?'Turn sound on':'Turn sound off',null,'alt')}${btn('reset',0,sure==='reset'?'Yes, erase everything':'Start over',null,'alt')}${sure==='reset'?btn('no',1,'Keep playing'):''}</div></div>
+ ${ask||ios&&!installed?`<div class="set"><h3>Install the game</h3><p class="note" style="margin:0">It gets its own icon, opens full screen and works offline.</p><div class="acts">${btn('install',0,'Install app',null,'go')}</div></div>`:''}
+ <p class="by"><a href="https://jowensapps.wixsite.com/jo-apps-developer" target="_blank" rel="noopener">Built by J O Apps</a></p>`}};
+$('tabs').innerHTML=Object.keys(TABS).map(k=>`<button role="tab" id="t-${k}" data-t="${k}">${TABS[k]}</button>`).join('');
+$('tabs').onclick=e=>{const t=e.target.closest('[data-t]');if(t){tab=t.dataset.t;sure='';dirty=true;$('panel').scrollTop=0}};
+$('panel').onclick=e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)ACT[b.dataset.a](b.dataset.k)};
+$('panel').oninput=e=>{if(e.target.id==='nm'){S.name=e.target.value.trim()||CITY[S.city].n;bg=null}};
+function ui(){
+ if(dirty){dirty=false;const f=document.activeElement?.id;$('panel').innerHTML=VIEW[tab]();if(f)$(f)?.focus({preventScroll:true});
+  for(const k in TABS)$('t-'+k).setAttribute('aria-selected',k===tab)}
+ const r=rate();$('cash').textContent=money(S.cash);$('rate').textContent=money(r.m*60)+' a minute';
+ $('lvn').textContent='Level '+S.level;$('xpb').style.width=S.xp/need(S.level)*100+'%';$('xpt').textContent=num(S.xp)+' of '+num(need(S.level))+' experience';
+ $('boost').hidden=!(S.boost>0);$('boost').textContent='Double fares '+Math.ceil(S.boost)+'s';
+ $('t-goals').classList.toggle('dot',activeGoals().some(([g])=>metric(g[1])>=g[2]));
+ $('t-gates').classList.toggle('dot',S.gates.some(g=>g.ph==='broken'));
+ $('t-crew').classList.toggle('dot',S.morale<40);
+ if(tab==='gates')S.gates.forEach((g,i)=>{const b=$('b-svc-'+i);if(!b)return;const c=svcCost(g);b.dataset.c=c;b.innerHTML='Service<br>'+money(c);b.toggleAttribute('data-off',g.cond>=97);
+  $('gi'+i).textContent=(g.ph==='broken'?'Grounded for repairs':'Earns '+money(fare(g.c))+' a flight')+', condition '+Math.round(g.cond)+'%';$('gb'+i).style.width=g.cond+'%';$('gb'+i).style.background=g.cond<50?'':'#6fd3b5'});
+ if(tab==='crew'){$('mo').textContent=Math.round(S.morale)+'%';$('mb2').style.width=S.morale+'%';const b=$('b-coffee-0'),c=breakCost();b.dataset.c=c;b.innerHTML='Coffee break<br>'+money(c);b.toggleAttribute('data-off',S.morale>=95)}
+ if(tab==='term')$('load').textContent=`Runway is ${Math.round(r.load*100)}% busy. `+(r.load>=.98?'Planes are waiting for it, so hire tower controllers.':'There is room for more flights.');
+ if(tab==='goals')for(const[g,i]of activeGoals()){if(!$('gp'+i))continue;const m=metric(g[1]),ok=m>=g[2];$('gp'+i).textContent=`${num(Math.min(m,g[2]))} of ${num(g[2])}, pays ${money(reward(g))}`;$('gq'+i).style.width=Math.min(100,m/g[2]*100)+'%';$('b-goal-'+i).disabled=!ok}
+ for(const b of $('panel').querySelectorAll('[data-c]'))b.disabled=b.hasAttribute('data-off')||S.cash<+b.dataset.c;
+}
+function toast(t){const d=document.createElement('div');d.textContent=t;$('toasts').append(d);while($('toasts').children.length>3)$('toasts').firstChild.remove();setTimeout(()=>d.remove(),4200)}
+function modal(h,p,b){$('mh').textContent=h;$('mp').textContent=p;$('mb').textContent=b;$('modal').hidden=false;$('mb').focus()}
+$('mb').onclick=()=>{$('modal').hidden=true;ding(3)};
+let ac;function ding(k){if(S.mute||!navigator.userActivation?.hasBeenActive)return;try{ac??=new AudioContext();const f=[[520],[440,660],[330],[523,659,784]][k];f.forEach((h,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;o.type='triangle';o.frequency.value=h;g.gain.setValueAtTime(k?.09:.035,t);g.gain.exponentialRampToValueAtTime(.0001,t+.28);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.3)})}catch{}}
+/* ---------- picture ---------- */
+const cv=$('c'),X=cv.getContext('2d');let V={W:1200,H:600,ox:0,oy:0,k:1,wide:true},bg=null;
+function size(){const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(2,devicePixelRatio||1);if(!w||!h)return;cv.width=w*d;cv.height=h*d;
+ const wide=w/h>1.45,bw=wide?1200:610,bh=wide?590:600,k=Math.min(w/bw,h/bh);V={W:w/k,H:h/k,ox:(w/k-bw)/2,oy:h/k-bh,k:k*d,s:k,wide,u:Math.max(1,Math.min(1.5,.85/k))};bg=null}
+const tag=(x,y,w,h,f,ink,font,t)=>{const c=X;c.save();c.translate(x,y);c.scale(V.u,V.u);box(c,f,-w/2,-h/2,w,h,h/2);c.fillStyle=ink;c.font=font;c.fillText(t,0,1);c.restore()};
+const pos=i=>V.wide?{x:V.ox+88+i*146,y:V.oy+405}:{x:V.ox+86+(i%4)*146,y:V.oy+(i<4?345:430)};
+const ry=r=>V.oy+(V.wide?492:512)+r*56;
+function poly(c,f,...p){c.fillStyle=f;c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.closePath();c.fill()}
+function oval(c,f,x,y,a,b){c.fillStyle=f;c.beginPath();c.ellipse(x,y,a,b,0,0,7);c.fill()}
+function box(c,f,x,y,w,h,r=0){c.fillStyle=f;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
+function grad(c,y0,y1,a,b){const g=c.createLinearGradient(0,y0,0,y1);g.addColorStop(0,a);g.addColorStop(1,b);return g}
+function backdrop(){
+ bg=document.createElement('canvas');bg.width=cv.width;bg.height=cv.height;const c=bg.getContext('2d');c.scale(V.k,V.k);
+ const{W,H,ox,oy}=V,C=CITY[S.city],hz=oy+265,sx=W*.76,sy=hz-95;
+ c.fillStyle=grad(c,0,hz,...C.s);c.fillRect(0,0,W,hz+5);
+ c.globalAlpha=.13;for(let a=0;a<20;a++){const t=a/20*6.283,R=W*1.3;poly(c,'#fff',sx,sy,sx+Math.cos(t)*R,sy+Math.sin(t)*R,sx+Math.cos(t+.157)*R,sy+Math.sin(t+.157)*R)}c.globalAlpha=1;
+ oval(c,C.sun,sx,sy,78,78);
+ // far and near land
+ for(let l=0;l<2;l++){c.fillStyle=C.h[l];c.beginPath();c.moveTo(0,hz+5);
+  if(C.k==='mesa')for(let x=-40+l*70;x<W+200;x+=230){const h=(l?48:95)+(x*7%31);c.lineTo(x,hz);c.lineTo(x+22,hz-h);c.lineTo(x+125,hz-h);c.lineTo(x+135,hz-h*.6);c.lineTo(x+168,hz-h*.55);c.lineTo(x+185,hz)}
+  else if(C.k==='peak')for(let x=-80+l*90;x<W+200;x+=190){const h=(l?70:150)+(x*3%40);c.lineTo(x,hz-14);c.lineTo(x+95,hz-h);c.lineTo(x+190,hz-14)}
+  else if(C.k==='city')for(let x=0,i=l*3;x<W+60;i++){const w=34+i*17%30,h=(l?35:75)+i*37%80;c.lineTo(x,hz-h);c.lineTo(x+w,hz-h);x+=w}
+  else for(let x=-60+l*110;x<W+300;x+=300)c.bezierCurveTo(x+50,hz-(l?50:120),x+190,hz-(l?66:130),x+300,hz-(l?8:16));
+  c.lineTo(W+400,hz+5);c.fill()}
+ if(C.k==='peak')for(let x=-80;x<W+200;x+=190){const h=150+(x*3%40);poly(c,'#fff6e0',x+95,hz-h,x+118,hz-h*.76,x+100,hz-h*.82,x+88,hz-h*.72,x+72,hz-h*.77)}
+ // apron
+ c.fillStyle=grad(c,hz,H,'#a9c4bd','#7fa39f');c.fillRect(0,hz,W,H-hz);
+ // terminal
+ const bw=V.wide?1200:610,tx=ox+20,gw=Math.min(bw-150,(V.wide?330:270)+S.gates.length*(V.wide?85:32)+sum(S.term)*2),by=oy+300,ty=oy+218;
+ box(c,'#0a2a3333',tx+8,by-4,gw+130,12,6);
+ box(c,'#0e5560',tx+12,ty+10,gw-24,by-ty-10);
+ for(let x=tx+20;x<tx+gw-26;x+=25){c.fillStyle=grad(c,ty,by,'#ffe9b0','#ffb463');c.fillRect(x,ty+22,19,by-ty-34)}
+ // people in the windows
+ for(let x=tx+34,i=0;x<tx+gw-40;x+=41,i++){oval(c,'#083c45',x,by-34,4,4);box(c,'#083c45',x-5,by-30,10,18,4)}
+ c.fillStyle='#fff6e0';c.beginPath();c.moveTo(tx-12,ty+20);const n=Math.max(2,Math.round(gw/150)),sw=(gw+24)/n;
+ for(let i=0;i<n;i++)c.quadraticCurveTo(tx-12+sw*(i+.5),ty-42,tx-12+sw*(i+1),ty+20);
+ for(let i=n;i>0;i--)c.quadraticCurveTo(tx-12+sw*(i-.5),ty-22,tx-12+sw*(i-1),ty+20);c.fill();
+ c.strokeStyle='#ff7a48';c.lineWidth=4;c.beginPath();for(let i=0;i<n;i++){c.moveTo(tx-12+sw*i,ty+20);c.quadraticCurveTo(tx-12+sw*(i+.5),ty-42,tx-12+sw*(i+1),ty+20)}c.stroke();
+ // tower
+ const cx=tx+gw+44;poly(c,'#fff6e0',cx-13,by,cx-7,ty-62,cx+7,ty-62,cx+13,by);poly(c,'#d8c9a5',cx+2,by,cx+2,ty-62,cx+7,ty-62,cx+13,by);
+ poly(c,'#0e5560',cx-34,ty-94,cx+34,ty-94,cx+22,ty-68,cx-22,ty-68);poly(c,'#ffd98a',cx-30,ty-91,cx+30,ty-91,cx+23,ty-76,cx-23,ty-76);
+ oval(c,'#ff7a48',cx,ty-67,30,6);oval(c,'#fff6e0',cx,ty-96,42,8);box(c,'#fff6e0',cx-1.5,ty-134,3,38);
+ // sign on the roof
+ c.font='26px Righteous,Jost,sans-serif';const nw=c.measureText(S.name).width+34,nx=tx+22,ny=ty-84;
+ for(const x of[nx+20,nx+nw-24])box(c,'#0a2a33',x,ny+34,4,46);box(c,'#0a2a33',nx+4,ny+4,nw,42,21);box(c,'#ff7a48',nx,ny,nw,42,21);c.fillStyle='#fff6e0';c.textBaseline='middle';c.textAlign='center';c.fillText(S.name,nx+nw/2,ny+22);
+ for(let i=0;i<Math.min(S.stars,8);i++)star(c,'#ffc145',nx+14+i*20,ny-12,8);
+ // bays
+ for(let i=0;i<8;i++){const p=pos(i),own=i<S.gates.length;c.globalAlpha=own?1:.35;box(c,'#8fb1ab',p.x-68,p.y-8,136,22,11);oval(c,own?'#ffc145':'#dfeae2',p.x-54,p.y+3,12,8);c.fillStyle='#0a2a33';c.font='14px Righteous,Jost,sans-serif';c.fillText(i+1,p.x-54,p.y+4);c.globalAlpha=1}
+ // runways
+ for(let r=0;r<2;r++){const y=ry(r);if(r&&!S.term.strip){c.fillStyle='#5b9a7a';c.fillRect(0,y-20,W,H);for(let x=10;x<W;x+=84){oval(c,'#458466',x,y+4,30,12)}continue}
+  c.fillStyle='#24454d';c.fillRect(0,y-22,W,42);c.fillStyle='#fff6e0';c.fillRect(0,y-20,W,2.5);c.fillRect(0,y+15,W,2.5);for(let x=16;x<W;x+=76)c.fillRect(x,y-4,38,4)}
+}
+function star(c,f,x,y,r){c.fillStyle=f;c.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,q=i%2?r*.45:r;c.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}c.fill()}
+function plane(k,col,spin,alt){const c=X,p=PL[k],L=p.L,H=p.H,g=alt>14?0:9,y=-g-H/2,sst=k===5;
+ if(g){for(const x of k?[-L*.06,L*.32]:[-2,L*.26]){c.fillStyle='#24454d';c.fillRect(x-1,-g-2,2.5,g-2);oval(c,'#0a2a33',x,-3.2,3.4,3.4)}}
+ // far wing and fin
+ if(k>1)poly(c,'#c8bda0',-L*.02,y,-L*.16,y-H*.95,-L*.22,y-H*.95,-L*.17,y);
+ if(sst)poly(c,col,-L*.44,y-H*.3,-L*.47,y-H*2,-L*.4,y-H*2,-L*.22,y-H*.3);
+ else poly(c,col,-L*.47,y-H*.2,-L*.53,y-H*1.35,-L*.44,y-H*1.35,-L*.29,y-H*.35);
+ // body
+ const body=()=>{c.beginPath();c.moveTo(-L*.52,y-H*.28);c.quadraticCurveTo(-L*.4,y-H*.5,-L*.25,y-H*.5);
+  if(k===4){c.lineTo(L*.14,y-H*.5);c.quadraticCurveTo(L*.2,y-H*.82,L*.3,y-H*.78);c.quadraticCurveTo(L*.42,y-H*.6,L*.5,y+H*.08)}
+  else if(sst){c.lineTo(L*.24,y-H*.5);c.quadraticCurveTo(L*.38,y-H*.42,L*.6,y+H*.32)}
+  else{c.lineTo(L*.27,y-H*.5);c.quadraticCurveTo(L*.45,y-H*.44,L*.5,y+H*.08)}
+  c.quadraticCurveTo(L*.46,y+H*.5,L*.28,y+H*.5);c.lineTo(-L*.2,y+H*.5);c.quadraticCurveTo(-L*.4,y+H*.35,-L*.52,y-H*.28);c.closePath()};
+ body();c.fillStyle='#fffaf0';c.fill();c.save();c.clip();c.fillStyle='#d9cdb2';c.fillRect(-L,y+H*.24,L*2,H);c.fillStyle=col;c.fillRect(-L,y-H*.04,L*2,H*.2);c.restore();
+ // windows
+ c.fillStyle='#0e5560';const a=-L*.3,b=L*.3,st=k===0?9:6.5;for(let x=k===0?-6:a;x<(k===0?14:b);x+=st)c.fillRect(x,y-H*.28,k===0?6:3,k===0?4.5:3.2);
+ if(k===4)for(let x=L*.2;x<L*.32;x+=6)c.fillRect(x,y-H*.6,3,3);
+ const wx=k===4?L*.36:sst?L*.35:L*.38;poly(c,'#0a2a33',wx,y-H*(k===4?.5:.36),wx+L*.05,y-H*(k===4?.36:.22),wx+L*.055,y-H*.1,wx,y-H*.1);
+ // engines and wing
+ const prop=(x,yy,r)=>{c.globalAlpha=spin?.55:1;oval(c,spin?'#fff6e0':'#0a2a33',x,yy,1.6,r);c.globalAlpha=1};
+ if(k===0){box(c,'#c8bda0',-10,y-H*.72,26,4,2);box(c,col,-14,y-H*.82,32,4,2);prop(L*.52,y+1,13)}
+ else if(sst){poly(c,'#eadfc6',L*.16,y+H*.3,-L*.4,y+H*.75,-L*.46,y+H*.55,-L*.3,y+H*.2);box(c,'#24454d',-L*.36,y+H*.55,L*.24,6,3)}
+ else{if(k===2){box(c,'#0e5560',-L*.38,y-H*.42,L*.17,7,3.5);box(c,col,-L*.24,y-H*.42,4,7,2)}
+  const E=k===1?[[L*.13,y+H*.42]]:k===3?[[L*.02,y+H*.72],[-L*.14,y+H*.86]]:k===4?[[L*.05,y+H*.62],[-L*.13,y+H*.72]]:[];
+  poly(c,'#eadfc6',L*.12,y+H*.22,-L*.17,y+H*.78,-L*.25,y+H*.78,-L*.09,y+H*.22);poly(c,'#bfb292',-L*.02,y+H*.5,-L*.17,y+H*.78,-L*.25,y+H*.78,-L*.17,y+H*.5);
+  for(const[x,z]of E){box(c,'#0e5560',x-L*.06,z-4,L*.12,8,4);box(c,col,x+L*.03,z-4,4,8,2);if(k===1)prop(x+L*.075,z,12)}}
+ poly(c,'#eadfc6',-L*.38,y-H*.12,-L*.52,y-H*.02,-L*.56,y-H*.02,-L*.47,y-H*.16);
+}
+const ease=p=>p<.5?2*p*p:1-2*(1-p)*(1-p);
+function place(g,i){const q=pos(i),r=ry(g.rw),p=1-Math.max(0,g.t)/g.d;let x=q.x,y=q.y+4,alt=0,rot=0,show=true;
+ if(g.ph==='wait')show=false;
+ else if(g.ph==='land'){x=-130+(q.x+130)*(1-Math.pow(1-p,2));y=r+4;if(p<.42){alt=230*Math.pow(1-p/.42,1.5);rot=-.05}}
+ else if(g.ph==='in')y=r+4+(q.y-r)*ease(p);
+ else if(g.ph==='off'){const t=Math.min(1,p/.3);y=q.y+4+(r-q.y)*ease(t);if(p>.3){const s=(p-.3)/.7;x=q.x+(V.W+200-q.x)*s*s;if(s>.42){alt=300*Math.pow((s-.42)/.58,1.5);rot=-Math.min(.24,(s-.42)*1.2)}}}
+ return{x,y,alt,rot,show}}
+const float=(i,s)=>fx.push({i,s,t:0});
+function draw(dt){
+ if(!bg)backdrop();const c=X;c.setTransform(1,0,0,1,0,0);c.drawImage(bg,0,0);c.setTransform(V.k,0,0,V.k,0,0);
+ const tm=calm?0:clock;
+ for(let i=0;i<4;i++){const x=((i*330+tm*(5+i*2))%(V.W+240))-120,y=V.oy*.4+28+i*37%80;c.globalAlpha=.85;oval(c,'#fff6e0',x,y,46,9);oval(c,'#fff6e0',x-10,y-8,22,10);oval(c,'#fff6e0',x+14,y-5,18,8);c.globalAlpha=1}
+ if(blimp){const x=blimp.x,y=blimp.y=V.oy*.5+72+Math.sin(tm)*5;oval(c,'#d99a1c',x,y+3,56,21);oval(c,'#ffc145',x,y,56,20);oval(c,'#ffe09a',x+4,y-7,36,7);poly(c,'#ff7a48',-42+x,y,x-68,y-20,x-60,y,x-68,y+20);box(c,'#0a2a33',x-14,y+19,30,9,4);star(c,'#fffaf0',x+6,y+1,11)}
+ // next gate
+ const n=S.gates.length;c.textAlign='center';c.textBaseline='middle';
+ if(n<8&&S.level>=GL[n]){const p=pos(n),ok=S.cash>=GC[n];tag(p.x,p.y-22,92,30,ok?'#ff7a48':'#0e5560',ok?'#2a0d02':'#fff6e0','15px Righteous,Jost,sans-serif','Open '+money(GC[n]))}
+ const L=S.gates.map((g,i)=>({g,i,...place(g,i)})).filter(o=>o.show).sort((a,b)=>a.y-b.y);
+ for(const o of L){const{g,i}=o,p=PL[g.c],air=Math.max(.2,1-o.alt/200);
+  c.globalAlpha=.25*air;oval(c,'#0a2a33',o.x+4,o.y,p.L*.46*air,5);c.globalAlpha=1;
+  if(g.ph==='gate'){box(c,'#ff7a48',o.x-p.L*.5-4,o.y-13,24,10,2);box(c,'#fff6e0',o.x-p.L*.5+13,o.y-17,9,14,2);oval(c,'#0a2a33',o.x-p.L*.5+2,o.y-2,3,3);oval(c,'#0a2a33',o.x-p.L*.5+15,o.y-2,3,3)}
+  c.save();c.translate(o.x,o.y-o.alt);c.rotate(o.rot);if(g.c<2)c.scale(1.25,1.25);plane(g.c,LIV[i],g.ph!=='gate'&&g.ph!=='broken',o.alt);c.restore();
+  const top=o.y-p.H*2.2-22;
+  if(g.ph==='gate'){const f=1-g.t/g.d;box(c,'#0a2a33',o.x-32,top,64,9,4.5);box(c,'#ffc145',o.x-30,top+2,Math.max(5,60*Math.min(1,f)),5,2.5)}
+  if(g.ph==='queue'&&g.w>1.5){tag(o.x,top+2,70,20,'#0a2a33','#fff6e0','600 13px Jost,sans-serif','Waiting')}
+  if(g.ph==='broken'){for(let s=0;s<3;s++){const q=(tm*.5+s/3)%1;c.globalAlpha=.6*(1-q);oval(c,'#24454d',o.x+p.L*.2+q*12,o.y-p.H-14-q*40,5+q*11,5+q*9)}c.globalAlpha=1;tag(o.x,top-2,88,24,'#c2263a','#fff','600 14px Jost,sans-serif','Fix '+money(svcCost(g)))}
+ }
+ fx=fx.filter(f=>(f.t+=dt)<1.3);for(const f of fx){const p=pos(f.i);c.globalAlpha=Math.min(1,2.6-f.t*2);if(f.s==='spark'){if(f.t<.5)for(let a=0;a<6;a++)star(c,'#ffc145',p.x+Math.cos(a*1.05)*(20+f.t*70),p.y-22+Math.sin(a*1.05)*(12+f.t*45),4)}
+  else{c.font=Math.round(20*V.u)+'px Righteous,Jost,sans-serif';c.lineWidth=5;c.lineJoin='round';c.strokeStyle='#0a2a33';const y=p.y-50-f.t*34;c.strokeText(f.s,p.x,y);c.fillStyle='#ffc145';c.fillText(f.s,p.x,y)}}c.globalAlpha=1;
+}
+cv.onpointerdown=e=>{const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)/V.s,y=(e.clientY-b.top)/V.s;
+ if(blimp&&Math.abs(x-blimp.x)<80&&Math.abs(y-blimp.y)<45){blimp=null;S.stat.blimps++;S.boost=30+S.term.deck*5;const v=Math.max(40,rate().m*10);earn(v);toast('Blimp caught! '+money(v)+' and double fares');ding(3);return}
+ const n=S.gates.length;for(let i=0;i<Math.min(8,n+1);i++){const p=pos(i);if(Math.abs(x-p.x)<72&&y>p.y-66&&y<p.y+18){if(i===n)ACT.gate();else tapPlane(i);return}}};
+/* ---------- run ---------- */
+function adopt(d){const f=fresh();S={...f,...d,crew:{...f.crew,...d.crew},term:{...f.term,...d.term},stat:{...f.stat,...d.stat},gates:d.gates.slice(0,8).map(g=>({...mk(0),...g,c:Math.min(5,Math.max(0,g.c|0))}))};S.city=(S.city|0)%CITY.length;S.name=String(S.name).slice(0,22);
+ rw=[0,0];bg=null;dirty=true;const s=(Date.now()-S.at)/1000;if(s>20)away(s)}
+function save(){S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
+let last=0,uiT=0,svT=0;
+function frame(t){const raw=Math.max(0,(t-last)/1000);last=t;if(raw>5)away(raw);else for(let r=raw;r>0;r-=.05)step(Math.min(r,.05));
+ draw(Math.min(raw,.1));if((uiT+=raw)>.15||dirty){uiT=0;ui()}if((svT+=raw)>5){svT=0;save()}requestAnimationFrame(frame)}
+function start(h){let d=h&&h.gates?h:null;if(!d)try{d=JSON.parse(localStorage.getItem(KEY))}catch{}
+ if(d&&d.gates?.length)adopt(d);const ro=new ResizeObserver(()=>{size();draw(0)});ro.observe(cv);size();document.fonts?.load('20px Righteous').then(()=>{bg=null},()=>{});
+ if(!d)toast('Tap the parked plane to board it faster');last=performance.now();requestAnimationFrame(frame)}
+document.addEventListener('visibilitychange',()=>document.hidden&&save());addEventListener('pagehide',save);
+start();
+}
+</script>
+</body>
+</html>
